@@ -103,6 +103,42 @@ class AuthViewModel : ViewModel() {
             }
         }
     }
+    fun updateProfileData(newNama: String, onComplete: (Boolean) -> Unit) {
+        if (newNama.isBlank()) {
+            errorMessage = "Nama tidak boleh kosong"
+            onComplete(false)
+            return
+        }
+
+        viewModelScope.launch {
+            isLoading = true
+            errorMessage = null
+            try {
+                val userId = client.auth.currentUserOrNull()?.id
+                if (userId != null) {
+                    // Update field 'nama' pada tabel 'profiles' di Supabase
+                    client.postgrest.from("profiles").update(
+                        mapOf("nama" to newNama)
+                    ) {
+                        filter {
+                            eq("id", userId)
+                        }
+                    }
+
+                    // Tarik data ulang (Refresh) agar UI Dashboard & Profile langsung berubah otomatis
+                    fetchUserData()
+                    onComplete(true)
+                } else {
+                    onComplete(false)
+                }
+            } catch (e: Exception) {
+                errorMessage = "Gagal memperbarui nama: ${e.localizedMessage}"
+                onComplete(false)
+            } finally {
+                isLoading = false
+            }
+        }
+    }
 
     fun resetState() {
         errorMessage = null
